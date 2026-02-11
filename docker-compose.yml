@@ -1,0 +1,66 @@
+  mysql:
+    image: mysql:8
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: apisecuriser
+      MYSQL_USER: nestuser
+      MYSQL_PASSWORD: nestpass
+    ports:
+      - '3306:3306'
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    restart: always
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      MYSQL_ROOT_PASSWORD: rootpass
+    ports:
+      - '8080:80'
+    depends_on:
+      - mysql
+  api:
+    build: .
+    command: npm run start:dev
+    volumes:
+      - .:/usr/src/app
+      - /usr/src/app/node_modules
+    ports:
+      - '3000:3000'
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: nestuser
+      DB_PASS: nestpass
+      DB_NAME: nestdb
+      JWT_SECRET: SuperSecretKeyChangeMe123!@#
+    depends_on:
+      - mysql
+  front:
+    build:
+      context: ./front
+      dockerfile: Dockerfile
+    ports:
+      - '5173:5173'
+    volumes:
+      - ./front:/app
+    environment:
+      VITE_API_URL: http://localhost:3000
+    depends_on:
+      - api
+volumes:
+  mysql_data:
+
+  phpmyadmin:
+  image: phpmyadmin/phpmyadmin
+  ports:
+    - "8080:80"
+  environment:
+    PMA_HOST: db
+    PMA_USER: root
+    PMA_PASSWORD: 
+  depends_on:
+    - db
